@@ -67,8 +67,8 @@ public class Recipe {
     // Связь One-to-Many для шагов приготовления (с сохранением порядка)
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "recipe_id")
-    @OrderColumn(name = "step_order", nullable = false)
-    private List<InstructionStep> instructions;
+    @OrderColumn(name = "step_order")
+    private List<InstructionStep> instructions = new ArrayList<>();
 
     @ManyToMany
     @JoinTable(
@@ -177,21 +177,20 @@ public class Recipe {
 
     private String formatTime(Integer minutes) {
         if (minutes == null || minutes <= 0) {
-            return "0 mins";
+            return "0 мин";
         }
         int hours = minutes / 60;
         int mins = minutes % 60;
 
         if (hours > 0) {
             if (mins > 0) {
-                return String.format("%d hours %d mins", hours, mins); // или "%dh %dm"
+                return String.format("%d часов %d мин", hours, mins); // или "%dh %dm"
             }
-            return String.format("%d hours", hours);
+            return String.format("%d часов", hours);
         }
-        return String.format("%d mins", mins);
+        return String.format("%d мин", mins);
     }
 
-    // Вспомогательные геттеры для Thymeleaf (вызываются через recipe.formattedPrepTime)
     public String getFormattedPrepTime() {
         return formatTime(this.prepTime);
     }

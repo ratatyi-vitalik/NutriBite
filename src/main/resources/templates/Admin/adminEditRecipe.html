@@ -95,6 +95,23 @@
                 </div>
             </div>
 
+            <div class="card p-4 mb-4 border-0 rounded-3 shadow-sm">
+                <h2 class="h5 fw-bold text-dark mb-3">Подходящие диеты</h2>
+                <div class="row g-2">
+                    <div class="col-md-4" th:each="diet : ${allDiets}">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="dietIds"
+                                   th:value="${diet.id}"
+                                   th:id="${'edit-diet-' + diet.id}"
+                                   th:checked="${recipe.diets != null and recipe.diets.contains(diet)}">
+                            <label class="form-check-label" th:for="${'edit-diet-' + diet.id}" th:text="${diet.name}">
+                                Диета
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Ингредиенты -->
             <div class="row g-5 mb-5">
                 <div class="col-lg-7">
@@ -138,8 +155,6 @@
                 </div>
             </div>
 
-            <hr class="my-5" style="color: #E8E8E8;">
-
             <!-- Шаги приготовления -->
             <div class="row mb-5">
                 <div class="col-12">
@@ -153,6 +168,7 @@
                     <div id="steps-container" class="instructions-list">
                         <div class="instruction-step mb-3 p-3 bg-white rounded-3 border d-flex gap-3 align-items-center step-item" th:each="step, iterStat : *{instructions}">
                             <div class="step-number fw-bold" th:text="${iterStat.count}">1</div>
+                            <input type="hidden" th:field="*{instructions[__${iterStat.index}__].stepOrder}" th:value="${iterStat.count}"/>
                             <textarea th:field="*{instructions[__${iterStat.index}__].text}" class="form-control" rows="2" required></textarea>
                             <button type="button" class="btn btn-outline-danger btn-sm remove-step-btn"><i class="bi bi-trash"></i></button>
                         </div>
@@ -165,7 +181,7 @@
                 <button type="submit" class="btn btn-tb-orange w-100 py-3 fw-bold mb-2 shadow-sm">
                     <i class="bi bi-check-lg me-1"></i> Сохранить изменения
                 </button>
-                <a th:href="@{/admin}" class="btn btn-outline-secondary w-100 btn-sm">Отменить</a>
+                <a th:href="@{/admin/recipes}" class="btn btn-outline-secondary w-100 btn-sm">Отменить</a>
             </div>
         </form>
 
@@ -187,10 +203,11 @@
             const div = document.createElement('div');
             div.className = 'instruction-step mb-3 p-3 bg-white rounded-3 border d-flex gap-3 align-items-center step-item';
             div.innerHTML = `
-                <div class="step-number fw-bold">${index + 1}</div>
-                <textarea name="instructions[${index}].text" class="form-control" rows="2" required placeholder="Описание шага..."></textarea>
-                <button type="button" class="btn btn-outline-danger btn-sm remove-step-btn"><i class="bi bi-trash"></i></button>
-            `;
+            <div class="step-number fw-bold">${index + 1}</div>
+            <input type="hidden" name="instructions[${index}].stepOrder" value="${index + 1}">
+            <textarea name="instructions[${index}].text" class="form-control" rows="2" required placeholder="Описание шага..."></textarea>
+            <button type="button" class="btn btn-outline-danger btn-sm remove-step-btn"><i class="bi bi-trash"></i></button>
+        `;
             stepsContainer.appendChild(div);
         });
 
@@ -200,6 +217,15 @@
                 e.target.closest('.step-item').remove();
                 document.querySelectorAll('#steps-container .step-item').forEach((item, idx) => {
                     item.querySelector('.step-number').textContent = idx + 1;
+
+                    // Обновляем name и value скрытого поля stepOrder
+                    const stepOrderInput = item.querySelector('input[type="hidden"]');
+                    if (stepOrderInput) {
+                        stepOrderInput.name = `instructions[${idx}].stepOrder`;
+                        stepOrderInput.value = idx + 1;
+                    }
+
+                    // Обновляем name у textarea
                     item.querySelectorAll('textarea').forEach(input => {
                         input.name = `instructions[${idx}].text`;
                     });

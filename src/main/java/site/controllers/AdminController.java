@@ -145,7 +145,9 @@ public class AdminController {
 
     @GetMapping("/admin/recipes/add")
     public ModelAndView showAddRecipePage() {
-        return new ModelAndView("Admin/adminAddRecipe");
+        ModelAndView model = new ModelAndView("Admin/adminAddRecipe");
+        model.addObject("allDiets", dietRepository.findAll());
+        return model;
     }
 
     @PostMapping("/admin/recipes/add")
@@ -166,6 +168,8 @@ public class AdminController {
                                        @RequestParam(value = "sugar", required = false) Double sugar,
                                        @RequestParam(value = "saturatedFat", required = false) Double saturatedFat,
                                        @RequestParam(value = "sodium", required = false) Double sodium,
+
+                                       @RequestParam(value = "dietIds", required = false) List<Long> dietIds,
 
                                        @ModelAttribute RecipeForm recipeForm,
                                        @RequestParam("stepDescriptions") List<String> stepDescriptions,
@@ -251,6 +255,8 @@ public class AdminController {
             }
         }
 
+        recipe.setDiets((dietIds != null) ? new HashSet<>(dietRepository.findAllById(dietIds)) : new HashSet<>());
+
         List<IngredientSection> ingredientSections = new ArrayList<>();
         for (RecipeForm.IngredientSectionDto ingSecDto : recipeForm.getSections()) {
 
@@ -302,6 +308,7 @@ public class AdminController {
         } else {
             return new ModelAndView("redirect:/admin");
         }
+        model.addObject("allDiets", dietRepository.findAll());
 
         return model;
     }
@@ -309,7 +316,8 @@ public class AdminController {
     @PostMapping("/admin/recipes/save")
     public ResponseEntity<?> saveRecipe(@ModelAttribute Recipe recipe,
                                         @RequestParam(value = "imageFile", required = false) MultipartFile imageFile,
-                                        @RequestParam(value = "videoFile", required = false) MultipartFile videoFile) {
+                                        @RequestParam(value = "videoFile", required = false) MultipartFile videoFile,
+                                        @RequestParam(value = "dietIds", required = false) List<Long> dietIds) {
        Optional<Recipe> recipeOpt = recipeRepository.findById(recipe.getId());
        if (recipeOpt.isPresent()) {
            Recipe existingRecipe = recipeOpt.get();
@@ -373,6 +381,8 @@ public class AdminController {
                }
            }
 
+           existingRecipe.setDiets((dietIds != null) ? new HashSet<>(dietRepository.findAllById(dietIds)) : new HashSet<>());
+
            if (existingRecipe.getNutrition() != null && recipe.getNutrition() != null) {
                Nutrition existingNutr = existingRecipe.getNutrition();
                Nutrition newNutr = recipe.getNutrition();
@@ -386,8 +396,14 @@ public class AdminController {
                existingNutr.setSodium(newNutr.getSodium());
            }
 
-           existingRecipe.setIngredientSections(recipe.getIngredientSections());
-           existingRecipe.setInstructions(recipe.getInstructions());
+           existingRecipe.getIngredientSections().clear();
+           if (recipe.getIngredientSections() != null) {
+               existingRecipe.getIngredientSections().addAll(recipe.getIngredientSections());
+           }
+           existingRecipe.getInstructions().clear();
+           if (recipe.getInstructions() != null) {
+               existingRecipe.getInstructions().addAll(recipe.getInstructions());
+           }
 
            recipeRepository.save(existingRecipe);
            return ResponseEntity.ok().build();

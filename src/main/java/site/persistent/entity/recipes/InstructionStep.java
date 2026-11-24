@@ -13,6 +13,9 @@ public class InstructionStep {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String text;
 
+    @Column(name = "step_order")
+    private int stepOrder;
+
     public InstructionStep() {
     }
 
@@ -34,5 +37,13 @@ public class InstructionStep {
 
     public void setText(String text) {
         this.text = text;
+    }
+
+    public int getStepOrder() {
+        return stepOrder;
+    }
+
+    public void setStepOrder(int stepOrder) {
+        this.stepOrder = stepOrder;
     }
 }
