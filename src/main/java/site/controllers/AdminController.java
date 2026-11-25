@@ -77,6 +77,13 @@ public class AdminController {
         return model;
     }
 
+    @GetMapping("/moderator")
+    public ModelAndView showModeratorDashboard(@AuthenticationPrincipal User moderator) {
+        ModelAndView model = new ModelAndView("Admin/moderator");
+        model.addObject("proposedRecipesCount", proposedRecipeRepository.count());
+        return model;
+    }
+
     @GetMapping("/admin/categories")
     public ModelAndView showManageCategoriesPage() {
         ModelAndView model = new ModelAndView("Admin/adminCategories");
@@ -511,15 +518,21 @@ public class AdminController {
         return ResponseEntity.ok().build();
     }
 
+    @Transactional
     @PostMapping("/admin/delete-comment")
     public RedirectView deleteComment(@RequestParam(required = false, defaultValue = "0") long commentId,
                                       @RequestParam(required = false, defaultValue = "0") long replyId,
                                       @RequestParam long recipeId) {
-        if (commentId != 0 && commentRepository.existsById(commentId)) {
-            commentRepository.deleteById(commentId);
-        }
-        else if (replyId != 0 && replyRepository.existsById(replyId)) {
-            replyRepository.deleteById(replyId);
+        if (commentRepository.existsById(commentId)) {
+            commentRepository.findById(commentId).ifPresent(comment -> {
+                comment.setHidden(true);
+                commentRepository.save(comment);
+            });
+        } else if (replyRepository.existsById(replyId)) {
+            replyRepository.findById(replyId).ifPresent(reply -> {
+                reply.setHidden(true);
+                replyRepository.save(reply);
+            });
         }
         return new RedirectView("/recipe?recipeId=" + recipeId);
     }
@@ -537,17 +550,18 @@ public class AdminController {
         return model;
     }
 
+    @Transactional
     @PostMapping("/admin/reports/resolve")
     public ResponseEntity<?> resolveReport(@RequestParam long reportId,
                                                 @RequestParam String actionType,
-                                                @RequestParam(required = false) Integer days,
-                                                @RequestParam(required = false) Integer hours,
-                                                @RequestParam(required = false) Integer minutes,
-                                                @RequestParam(required = false) String adminNote) {
+                                                @RequestParam(required = false, defaultValue = "0") Integer days,
+                                                @RequestParam(required = false, defaultValue = "0") Integer hours,
+                                                @RequestParam(required = false, defaultValue = "0") Integer minutes,
+                                                @RequestParam(required = false, defaultValue = "") String adminNote,
+                                           @AuthenticationPrincipal User moderator) {
         Optional<Report> reportOpt = reportRepository.findById(reportId);
         if (reportOpt.isPresent()) {
             Report report = reportOpt.get();
-            report.setStatus(Report.ReportStatus.RESOLVED);
 
             if ("DELETE_COMMENT".equals(actionType)) {
                 if (report.getComment() != null) {
@@ -555,8 +569,23 @@ public class AdminController {
                 } else if (report.getReply() != null) {
                     report.getReply().setHidden(true);
                 }
+                report.setStatus(Report.ReportStatus.RESOLVED);
             }
             else if ("BAN_USER".equals(actionType)) {
+                User commentAuthor = null;
+                if (report.getComment() != null) {
+                    commentAuthor = report.getComment().getAuthor();
+                } else if (report.getReply() != null) {
+                    commentAuthor = report.getReply().getAuthor();
+                }
+
+                if (commentAuthor == null) {
+                    return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Автор комментария не найден");
+                }
+                if (!"USER".equals(commentAuthor.getRole()) && moderator != null && "MANAGER".equals(moderator.getRole())) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+                }
+
                 Ban ban = new Ban();
 
                 if (adminNote != null && !adminNote.isEmpty()) {
@@ -564,16 +593,16 @@ public class AdminController {
                 }
 
                 ban.setPeriod(LocalDateTime.now().plusDays(days).plusHours(hours).plusMinutes(minutes));
-
-                User commentAuthor = null;
-                if (report.getComment() != null) {
-                    commentAuthor = report.getComment().getAuthor();
-                } else if (report.getReply() != null) {
-                    commentAuthor = report.getReply().getAuthor();
-                }
-                assert commentAuthor != null;
                 commentAuthor.setBanned(ban);
+                int durationHours = days * 24 + hours;
+
+                notificationRepository.save(new Notification(commentAuthor,
+                        "You are banned",
+                        "You are banned for " + durationHours + ":" + minutes + " hours due to: " + adminNote));
                 userRepository.save(commentAuthor);
+                report.setStatus(Report.ReportStatus.RESOLVED);
+            } else {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Некорректный тип действия");
             }
             reportRepository.save(report);
             return ResponseEntity.ok().build();
@@ -612,13 +641,19 @@ public class AdminController {
         return model;
     }
 
+    @Transactional
     @PostMapping("/admin/users/ban")
     public ResponseEntity<?> banUser(@RequestParam long userId,
                                      @RequestParam(required = false, defaultValue = "") String reason,
-                                     @RequestParam int durationHours) {
+                                     @RequestParam int durationHours,
+                                     @AuthenticationPrincipal User moderator) {
         Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
+
+            if (!"USER".equals(user.getRole()) && moderator != null && "MANAGER".equals(moderator.getRole())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
 
             if (user.isBanned()) {
                 user.getBan().setPeriod(user.getBan().getPeriod().plusHours(durationHours));
@@ -652,8 +687,8 @@ public class AdminController {
                 user.setBanned(null);
                 userRepository.save(user);
                 notificationRepository.save(new Notification(user,
-                        "You are unbanned",
-                        "You are unbanned by administrator"));
+                        "Вы разбанены",
+                        "Администратор разбанил вас"));
                 return ResponseEntity.ok().build();
             } else {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
@@ -667,6 +702,51 @@ public class AdminController {
     public ResponseEntity<?> deleteUser(@RequestParam long  userId) {
         if (userRepository.existsById(userId)) {
             userRepository.deleteById(userId);
+            return ResponseEntity.ok().build();
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+
+    @PostMapping("/admin/users/role/grant")
+    public ResponseEntity<?> grantManager(@AuthenticationPrincipal User moderator,
+                                          @RequestParam long userId) {
+        if (moderator != null && !"ADMIN".equals(moderator.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            if ((user.getRole() != null && !"USER".equals(user.getRole())) || "ADMIN".equals(user.getRole())) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+            }
+            user.setRole("MANAGER");
+            notificationRepository.save(new Notification(user,
+                    "Вам выданы права менеджера",
+                    "Администратор назначил вас менеджером сайта",
+                    "/moderator"));
+            return ResponseEntity.ok().build();
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+
+    @PostMapping("/admin/users/role/revoke")
+    public ResponseEntity<?> revokeManager(@AuthenticationPrincipal User moderator,
+                                           @RequestParam long userId) {
+        if (moderator != null && !"ADMIN".equals(moderator.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            if (user.getRole() != null && ("USER".equals(user.getRole()) || "ADMIN".equals(user.getRole()))) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+            }
+            user.setRole("USER");
+            notificationRepository.save(new Notification(user,
+                    "У вас забрали права менеджера",
+                    "Администратор снял вас с должности менеджера сайта"));
             return ResponseEntity.ok().build();
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:sec="[http://www.thymeleaf.org/extras/spring-security](http://www.thymeleaf.org/extras/spring-security)">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,7 +22,10 @@
                 </a>
             </div>
             <div class="col text-end">
-                <a th:href="@{/admin}" class="btn btn-tb-outline btn-sm">
+                <a sec:authorize="hasRole('MANAGER')" th:href="@{/moderator}" class="btn btn-tb-outline btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Назад
+                </a>
+                <a sec:authorize="!hasRole('MANAGER')" th:href="@{/admin}" class="btn btn-tb-outline btn-sm">
                     <i class="bi bi-arrow-left me-1"></i> Назад
                 </a>
             </div>

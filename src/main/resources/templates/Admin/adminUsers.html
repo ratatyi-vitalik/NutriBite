@@ -84,7 +84,9 @@
                                                  alt="Аватар" class="rounded-circle" width="40" height="40"
                                                  style="object-fit: cover;">
                                             <div>
-                                                <div class="fw-semibold text-dark" th:text="${user.name}">Имя пользователя</div>
+                                                <div class="fw-semibold text-dark" th:text="${user.name}">Имя
+                                                    пользователя
+                                                </div>
                                                 <small class="text-muted" th:text="${user.fullName}">Полное имя</small>
                                             </div>
                                         </div>
@@ -92,8 +94,8 @@
                                     <td th:text="${user.email}">user@example.com</td>
                                     <td>
                                         <span class="badge"
-                                              th:classappend="${user.role == 'ADMIN' ? 'bg-primary' : 'bg-secondary'}"
-                                              th:text="${user.role}">ПОЛЬЗОВАТЕЛЬ</span>
+                                        th:classappend="${user.role == 'ADMIN' ? 'bg-primary' : (user.role == 'MANAGER' ? 'bg-info text-dark' : 'bg-secondary')}"
+                                        th:text="${user.role}">USER</span>
                                     </td>
                                     <td>
                                         <span th:if="${user.banned}" class="badge bg-danger">Заблокирован</span>
@@ -101,6 +103,25 @@
                                     </td>
                                     <td class="text-end pe-4">
                                         <div class="d-flex justify-content-end gap-2">
+                                            <button th:if="${user.role == 'USER' || user.role == null}"
+                                                    type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    th:data-id="${user.id}"
+                                                    th:data-name="${user.name}"
+                                                    data-action="grant"
+                                                    onclick="openRoleModal(this)">
+                                                <i class="bi bi-shield-plus me-1"></i> Выдать менеджера
+                                            </button>
+
+                                            <button th:if="${user.role == 'MANAGER'}"
+                                                    type="button"
+                                                    class="btn btn-outline-secondary btn-sm"
+                                                    th:data-id="${user.id}"
+                                                    th:data-name="${user.name}"
+                                                    data-action="revoke"
+                                                    onclick="openRoleModal(this)">
+                                                <i class="bi bi-shield-minus me-1"></i> Снять менеджера
+                                            </button>
                                             <button th:if="${!user.banned}" class="btn btn-outline-warning btn-sm"
                                                     th:data-id="${user.id}"
                                                     th:data-name="${user.name}"
@@ -127,21 +148,27 @@
                         </div>
                     </div>
 
-                    <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3" th:if="${usersPage != null and usersPage.totalPages > 1}">
+                    <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3"
+                         th:if="${usersPage != null and usersPage.totalPages > 1}">
                         <small class="text-muted">
-                            Страница <span th:text="${usersPage.number + 1}">1</span> из <span th:text="${usersPage.totalPages}">1</span>
+                            Страница <span th:text="${usersPage.number + 1}">1</span> из <span
+                                th:text="${usersPage.totalPages}">1</span>
                         </small>
                         <nav>
                             <ul class="pagination pagination-sm mb-0">
                                 <li class="page-item" th:classappend="${usersPage.first ? 'disabled' : ''}">
-                                    <a class="page-link" th:href="@{/admin/users(page=${usersPage.number - 1}, bannedUsers=${bannedUsers?.number != null ? bannedUsers.number : 0}, tab='all')}">Назад</a>
+                                    <a class="page-link"
+                                       th:href="@{/admin/users(page=${usersPage.number - 1}, bannedUsers=${bannedUsers?.number != null ? bannedUsers.number : 0}, tab='all')}">Назад</a>
                                 </li>
                                 <li class="page-item" th:each="i : ${#numbers.sequence(0, usersPage.totalPages - 1)}"
                                     th:classappend="${usersPage.number == i ? 'active' : ''}">
-                                    <a class="page-link" th:href="@{/admin/users(page=${i}, bannedUsers=${bannedUsers?.number != null ? bannedUsers.number : 0}, tab='all')}" th:text="${i + 1}">1</a>
+                                    <a class="page-link"
+                                       th:href="@{/admin/users(page=${i}, bannedUsers=${bannedUsers?.number != null ? bannedUsers.number : 0}, tab='all')}"
+                                       th:text="${i + 1}">1</a>
                                 </li>
                                 <li class="page-item" th:classappend="${usersPage.last ? 'disabled' : ''}">
-                                    <a class="page-link" th:href="@{/admin/users(page=${usersPage.number + 1}, bannedUsers=${bannedUsers?.number != null ? bannedUsers.number : 0}, tab='all')}">Вперед</a>
+                                    <a class="page-link"
+                                       th:href="@{/admin/users(page=${usersPage.number + 1}, bannedUsers=${bannedUsers?.number != null ? bannedUsers.number : 0}, tab='all')}">Вперед</a>
                                 </li>
                             </ul>
                         </nav>
@@ -165,7 +192,9 @@
                                 </thead>
                                 <tbody>
                                 <tr th:if="${bannedUsers.content.empty}">
-                                    <td colspan="4" class="text-center py-4 text-muted">Заблокированные пользователи не найдены.</td>
+                                    <td colspan="4" class="text-center py-4 text-muted">Заблокированные пользователи не
+                                        найдены.
+                                    </td>
                                 </tr>
                                 <tr th:each="user : ${bannedUsers.content}">
                                     <td class="ps-4">
@@ -174,7 +203,9 @@
                                                  alt="Аватар" class="rounded-circle" width="40" height="40"
                                                  style="object-fit: cover;">
                                             <div>
-                                                <div class="fw-semibold text-dark" th:text="${user.name}">Имя пользователя</div>
+                                                <div class="fw-semibold text-dark" th:text="${user.name}">Имя
+                                                    пользователя
+                                                </div>
                                                 <small class="text-muted"
                                                        th:text="${user.email}">user@example.com</small>
                                             </div>
@@ -210,21 +241,27 @@
                         </div>
                     </div>
 
-                    <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3" th:if="${bannedUsers != null and bannedUsers.totalPages > 1}">
+                    <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3"
+                         th:if="${bannedUsers != null and bannedUsers.totalPages > 1}">
                         <small class="text-muted">
-                            Страница <span th:text="${bannedUsers.number + 1}">1</span> из <span th:text="${bannedUsers.totalPages}">1</span>
+                            Страница <span th:text="${bannedUsers.number + 1}">1</span> из <span
+                                th:text="${bannedUsers.totalPages}">1</span>
                         </small>
                         <nav>
                             <ul class="pagination pagination-sm mb-0">
                                 <li class="page-item" th:classappend="${bannedUsers.first ? 'disabled' : ''}">
-                                    <a class="page-link" th:href="@{/admin/users(page=${usersPage?.number != null ? usersPage.number : 0}, bannedUsers=${bannedUsers.number - 1}, tab='banned')}">Назад</a>
+                                    <a class="page-link"
+                                       th:href="@{/admin/users(page=${usersPage?.number != null ? usersPage.number : 0}, bannedUsers=${bannedUsers.number - 1}, tab='banned')}">Назад</a>
                                 </li>
                                 <li class="page-item" th:each="i : ${#numbers.sequence(0, bannedUsers.totalPages - 1)}"
                                     th:classappend="${bannedUsers.number == i ? 'active' : ''}">
-                                    <a class="page-link" th:href="@{/admin/users(page=${usersPage?.number != null ? usersPage.number : 0}, bannedUsers=${i}, tab='banned')}" th:text="${i + 1}">1</a>
+                                    <a class="page-link"
+                                       th:href="@{/admin/users(page=${usersPage?.number != null ? usersPage.number : 0}, bannedUsers=${i}, tab='banned')}"
+                                       th:text="${i + 1}">1</a>
                                 </li>
                                 <li class="page-item" th:classappend="${bannedUsers.last ? 'disabled' : ''}">
-                                    <a class="page-link" th:href="@{/admin/users(page=${usersPage?.number != null ? usersPage.number : 0}, bannedUsers=${bannedUsers.number + 1}, tab='banned')}">Вперед</a>
+                                    <a class="page-link"
+                                       th:href="@{/admin/users(page=${usersPage?.number != null ? usersPage.number : 0}, bannedUsers=${bannedUsers.number + 1}, tab='banned')}">Вперед</a>
                                 </li>
                             </ul>
                         </nav>
@@ -277,13 +314,17 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body py-4">
-                <p class="mb-0">Вы уверены, что хотите НАВСЕГДА удалить пользователя <strong id="deleteUserName"></strong>?</p>
-                <small class="text-muted">Это действие нельзя будет отменить, все данные пользователя будут стираны.</small>
+                <p class="mb-0">Вы уверены, что хотите НАВСЕГДА удалить пользователя <strong
+                        id="deleteUserName"></strong>?</p>
+                <small class="text-muted">Это действие нельзя будет отменить, все данные пользователя будут
+                    стираны.</small>
                 <input type="hidden" id="deleteUserId">
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
-                <button type="button" class="btn btn-danger px-4" id="confirmDeleteBtn" onclick="submitDelete()">Удалить</button>
+                <button type="button" class="btn btn-danger px-4" id="confirmDeleteBtn" onclick="submitDelete()">
+                    Удалить
+                </button>
             </div>
         </div>
     </div>
@@ -299,13 +340,41 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
             </div>
             <div class="modal-body py-4">
-                <p class="mb-0">Вы уверены, что хотите разблокировать пользователя <strong id="unbanUserName"></strong>?</p>
+                <p class="mb-0">Вы уверены, что хотите разблокировать пользователя <strong id="unbanUserName"></strong>?
+                </p>
                 <small class="text-muted">Доступ пользователя к сайту будет немедленно восстановлен.</small>
                 <input type="hidden" id="unbanUserId">
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
-                <button type="button" class="btn btn-success px-4" id="confirmUnbanBtn" onclick="submitUnban()">Разблокировать</button>
+                <button type="button" class="btn btn-success px-4" id="confirmUnbanBtn" onclick="submitUnban()">
+                    Разблокировать
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="roleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="roleModalTitle">Изменение роли</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body py-4">
+                <p class="mb-0" id="roleModalText">
+                    Вы уверены, что хотите изменить роль пользователя <strong id="roleUserName"></strong>?
+                </p>
+                <small class="text-muted" id="roleModalHint"></small>
+                <input type="hidden" id="roleUserId">
+                <input type="hidden" id="roleActionType">
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-tb-orange px-4" id="confirmRoleBtn" onclick="submitRoleChange()">
+                    Подтвердить
+                </button>
             </div>
         </div>
     </div>
@@ -321,6 +390,7 @@
     let banModalInstance = null;
     let deleteModalInstance = null;
     let unbanModalInstance = null;
+    let roleModalInstance = null;
     let csrfToken, csrfHeader;
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -335,6 +405,9 @@
 
         const unbanModalEl = document.getElementById('unbanModal');
         if (unbanModalEl) unbanModalInstance = new bootstrap.Modal(unbanModalEl);
+
+        const roleModalEl = document.getElementById('roleModal');
+        if (roleModalEl) roleModalInstance = new bootstrap.Modal(roleModalEl);
     });
 
     // --- Вспомогательные функции вызова Toast ---
@@ -345,7 +418,7 @@
         const messageContainer = document.getElementById('successToastMessage') || toastEl.querySelector('span');
         if (messageContainer) messageContainer.textContent = message;
 
-        const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+        const toast = new bootstrap.Toast(toastEl, {delay: 3000});
         toast.show();
     }
 
@@ -356,7 +429,7 @@
         const messageContainer = document.getElementById('errorToastMessage') || toastEl.querySelector('span');
         if (messageContainer) messageContainer.textContent = message;
 
-        const toast = new bootstrap.Toast(toastEl, { delay: 4000 });
+        const toast = new bootstrap.Toast(toastEl, {delay: 4000});
         toast.show();
     }
 
@@ -485,6 +558,78 @@
                 setTimeout(() => window.location.reload(), 1000);
             } else {
                 showErrorToast('Не удалось удалить пользователя');
+                confirmBtn.disabled = false;
+            }
+        } catch (error) {
+            console.error('Ошибка:', error);
+            showErrorToast('Произошла ошибка при выполнении запроса');
+            confirmBtn.disabled = false;
+        }
+    }
+
+    function openRoleModal(button) {
+        const userId = button.getAttribute('data-id');
+        const userName = button.getAttribute('data-name');
+        const action = button.getAttribute('data-action'); // 'grant' или 'revoke'
+
+        const titleEl = document.getElementById('roleModalTitle');
+        const textEl = document.getElementById('roleModalText');
+        const hintEl = document.getElementById('roleModalHint');
+        const confirmBtn = document.getElementById('confirmRoleBtn');
+
+        document.getElementById('roleUserId').value = userId;
+        document.getElementById('roleActionType').value = action;
+        confirmBtn.disabled = false;
+
+        if (action === 'grant') {
+            titleEl.textContent = 'Назначить менеджером';
+            titleEl.className = 'modal-title text-primary fw-bold';
+            textEl.innerHTML = `Выдать роль менеджера пользователю <strong>${userName}</strong>?`;
+            hintEl.textContent = 'Пользователь получит доступ к модерации предложенных рецептов, обработке жалоб и удалению комментариев.';
+            confirmBtn.className = 'btn btn-primary px-4';
+            confirmBtn.textContent = 'Выдать роль';
+        } else {
+            titleEl.textContent = 'Снять роль менеджера';
+            titleEl.className = 'modal-title text-warning fw-bold';
+            textEl.innerHTML = `Снять роль менеджера у пользователя <strong>${userName}</strong>?`;
+            hintEl.textContent = 'Пользователь снова станет обычным пользователем (USER).';
+            confirmBtn.className = 'btn btn-warning px-4';
+            confirmBtn.textContent = 'Снять роль';
+        }
+
+        if (!roleModalInstance) {
+            roleModalInstance = new bootstrap.Modal(document.getElementById('roleModal'));
+        }
+        roleModalInstance.show();
+    }
+
+    async function submitRoleChange() {
+        const userId = document.getElementById('roleUserId').value;
+        const action = document.getElementById('roleActionType').value;
+        const confirmBtn = document.getElementById('confirmRoleBtn');
+
+        confirmBtn.disabled = true;
+
+        const headers = {};
+        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+        // Подставь URL своих эндпоинтов на бэкенде при необходимости
+        const url = action === 'grant'
+            ? `/admin/users/role/grant?userId=${encodeURIComponent(userId)}`
+            : `/admin/users/role/revoke?userId=${encodeURIComponent(userId)}`;
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: headers
+            });
+
+            if (response.ok) {
+                if (roleModalInstance) roleModalInstance.hide();
+                showSuccessToast(action === 'grant' ? 'Роль менеджера выдана' : 'Роль менеджера снята');
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                showErrorToast('Не удалось изменить роль пользователя');
                 confirmBtn.disabled = false;
             }
         } catch (error) {
